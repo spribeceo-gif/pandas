@@ -512,7 +512,11 @@ def _add_margins(
     margin_dummy = DataFrame(row_margin, columns=Index([key])).T
 
     for dtype in set(result.dtypes):
-        cols = result.select_dtypes([dtype]).columns
+        # GH#55484 select by exact dtype identity, not select_dtypes, which
+        # over-matches parameterized EA dtypes (e.g. all interval subtypes or
+        # all categoricals match any single instance) and would astype a
+        # margin cell to a different column's dtype.
+        cols = result.columns[(result.dtypes == dtype).to_numpy()]
         if isinstance(dtype, ExtensionDtype):
             # GH#55484 margin_dummy may be object-dtype when row_margin was
             # initialized with dtype=object (len(cols)==0 path); cast back.
