@@ -2663,6 +2663,21 @@ def test_idxmax_idxmin_axis_1_ea_all_na_row_raises(how, skipna, dtype):
         getattr(df, how)(axis=1, skipna=skipna)
 
 
+@pytest.mark.parametrize("skipna", [True, False])
+@pytest.mark.parametrize("dtype", ["boolean", "bool[pyarrow]"])
+def test_logical_reductions_axis_1_ea_matches_numpy(dtype, skipna):
+    # GH#56903 any/all axis=1 fastpath for boolean-like EA dtypes
+    if "pyarrow" in dtype:
+        pytest.importorskip("pyarrow")
+    values = [[True, False, True], [False, False, False], [True, True, True]]
+    df_ea = DataFrame(values, columns=["a", "b", "c"]).astype(dtype)
+    df_np = DataFrame(values, columns=["a", "b", "c"])
+    for how in ["any", "all"]:
+        result = getattr(df_ea, how)(axis=1, skipna=skipna)
+        expected = getattr(df_np, how)(axis=1, skipna=skipna).astype(dtype)
+        tm.assert_series_equal(result, expected)
+
+
 def test_mean_nullable_int_axis_1():
     # GH##36585
     df = DataFrame(
